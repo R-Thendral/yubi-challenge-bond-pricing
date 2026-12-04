@@ -58,6 +58,31 @@ final class Valuation {
         return sum;
     }
 
+    /** Rate of change of the slope: the curve in the price-yield line. */
+    double curvature(double annualYield) {
+        double base = 1.0 + annualYield / frequency;
+        double sum = 0;
+        for (int i = 0; i < periods.length; i++) {
+            sum += amounts[i] * periods[i] * (periods[i] + 1) / (frequency * frequency)
+                    / StrictMath.pow(base, periods[i] + 2);
+        }
+        return sum;
+    }
+
+    /** Value using a separate zero rate for each payment date, compounded annually. */
+    double dirtyOnCurve(ZeroCurve curve, double spread) {
+        double sum = 0;
+        for (int i = 0; i < periods.length; i++) {
+            double years = periods[i] / frequency;
+            double base = 1.0 + curve.rateAt(years) + spread;
+            if (!(base > 0)) {
+                throw new IllegalArgumentException("rate plus spread must be above -100%");
+            }
+            sum += amounts[i] / StrictMath.pow(base, years);
+        }
+        return sum;
+    }
+
     boolean dependsOnYield() {
         return periods[periods.length - 1] > 0;
     }
