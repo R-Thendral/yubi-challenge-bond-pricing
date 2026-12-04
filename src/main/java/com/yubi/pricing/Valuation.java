@@ -41,9 +41,13 @@ final class Valuation {
 
     double dirty(double annualYield) {
         double base = 1.0 + annualYield / frequency;
+        // Payments are exactly one period apart, so one pow call is enough; then multiply.
+        double factor = StrictMath.pow(base, -periods[0]);
+        double step = 1.0 / base;
         double sum = 0;
-        for (int i = 0; i < periods.length; i++) {
-            sum += amounts[i] / StrictMath.pow(base, periods[i]);
+        for (double amount : amounts) {
+            sum += amount * factor;
+            factor *= step;
         }
         return sum;
     }

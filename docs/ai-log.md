@@ -9,3 +9,6 @@
 - Flaw (step 2): the random test generator allowed issue day 28. For 28 Feb of a leap year with a
   maturity of 28 Feb in a common year, the month-end rule gives an irregular first period, which the
   engine rejects. Fix: generator limited to days 1-27; month-end cases have their own tests.
+- Flaw (step 4): the benchmark timed 1 thread first with only 3 warm-up runs. On a 12-thread laptop
+  it reported 2.55x speed-up on 2 threads, which is implausible. Suspected cause: JIT compilation
+  still in progress during the baseline. Change: 10 second global warm-up before any timing.
