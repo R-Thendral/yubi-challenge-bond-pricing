@@ -1,14 +1,14 @@
-# Problem 1 - High-Precision Bond Pricing Engine
 
+Submission Header: Problem 1 - High-Precision Bond Pricing Engine
 Candidate Name: Thendral R
 Institution & Roll Identifier: College of Engineering, Guindy, Anna University | 2023103614
 GitHub Repository Link: https://github.com/R-Thendral/yubi-challenge-bond-pricing
 Target Commit Hash: [COMMIT SHA]
 
-## 1. Problem Definition
+# 1. Problem Definition
 Value a bond from its term sheet, settlement date and market rates, correctly, reproducibly and quickly. Difficulties: calendar conventions, solving yield from price, bad input, and speed without changing results. The brief supplies no demand data.
 
-## 2. Solution Approach with Use Case
+# 2. Solution Approach with Use Case
 1. A user supplies a CSV of bonds.
 2. Each row is validated; a bad row reports its error without stopping the batch.
 3. The engine builds the coupon schedule, applies the day count and discounts each payment.
@@ -17,10 +17,10 @@ Value a bond from its term sheet, settlement date and market rates, correctly, r
 
 Trade-offs: `double` with `StrictMath` for discounting gives speed and reproducibility but finite precision; cash amounts and rounded results use `BigDecimal` (6 places, half-even). Unsupported structures fail loudly instead of being approximated.
 
-## 3. User Interface
+# 3. User Interface
 Command line only: `demo`, `batch`, `bench`. Output is CSV-style text.
 
-## 4. System Architecture and Technical Approach
+# 4. System Architecture and Technical Approach
 Dirty price = sum of CF_i / (1 + y/f)^(w + i), where f is payments per year and w the fraction of the current period remaining. Clean = dirty - accrued.
 
 - `DayCount` interface with three implementations.
@@ -33,7 +33,7 @@ Dirty price = sum of CF_i / (1 + y/f)^(w + i), where f is payments per year and 
 
 Plain Java 21; JUnit for tests.
 
-## 5. Invariants, Concurrency and Edge Conditions
+# 5. Invariants, Concurrency and Edge Conditions
 Tested properties:
 - Parallel results equal sequential results exactly (1, 3, 8, 32 threads).
 - Dirty = clean + accrued.
@@ -53,7 +53,7 @@ Laptop (i5-13420H, 16 GB, Windows 11, Java 21.0.12), 200,000 bonds: 12 threads 5
 
 Optimisation (sandbox, 100,000 bonds): removing the per-payment `pow` raised 1-thread throughput from 45,379/s to 64,950-79,366/s (two runs, short warm-up; approximate).
 
-## 7. Trade-offs and Scalability Limits
+# 7. Trade-offs and Scalability Limits
 - Schedules are rebuilt per request: simple and stateless, but repeated work. Caching would trade memory for speed.
 - Batches are held in memory. At 10x data, stream fixed-size chunks with backpressure.
 - At 10x throughput, first cut schedule allocation (build only remaining flows), then profile garbage collection, then partition work across stateless instances.
@@ -62,7 +62,7 @@ Optimisation (sandbox, 100,000 bonds): removing the per-payment `pow` raised 1-t
 - Demand elasticity is fitted on synthetic data. Real price and quantity influence each other, so causal claims need experiments or instrumental variables.
 - Unsupported: floating, amortising or callable bonds, irregular coupons, holidays.
 
-## 8. AI Assistance Audit Log
+# 8. AI Assistance Audit Log
 Tool: Claude (Anthropic), configured model `claude-sonnet-5-5`, used to generate code, tests and this draft.
 
 Flaw 1: 30/360 accrued interest divided by the days counted in the period. For 31 Aug 2027 to 29 Feb 2028 that is 179, giving 2.011173 instead of 100 × 8% × 90/360 = 2.000000, although all tests then passed. Diagnosis: 30/360 accrues over a 360-day year. Fix: each convention now returns its accrued share; a regression test covers it.
