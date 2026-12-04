@@ -1,12 +1,12 @@
 # Problem 1 - High-Precision Bond Pricing Engine
 
 Candidate Name: Thendral R
-Institution & Roll Identifier: College of Engineering, Guindy, Anna University | [ROLL NUMBER]
+Institution & Roll Identifier: College of Engineering, Guindy, Anna University | 2023103614
 GitHub Repository Link: https://github.com/R-Thendral/yubi-challenge-bond-pricing
 Target Commit Hash: [COMMIT SHA]
 
 ## 1. Problem Definition
-Value a bond from its term sheet, settlement date and market rates, correctly, reproducibly and quickly. Difficulties: calendar conventions, inverting price into yield, rejecting bad input, and speed without changing results. The brief asks for price elasticity of demand but supplies no data.
+Value a bond from its term sheet, settlement date and market rates, correctly, reproducibly and quickly. Difficulties: calendar conventions, solving yield from price, bad input, and speed without changing results. The brief supplies no demand data.
 
 ## 2. Solution Approach with Use Case
 1. A user supplies a CSV of bonds.
@@ -31,7 +31,7 @@ Dirty price = sum of CF_i / (1 + y/f)^(w + i), where f is payments per year and 
 - Curve: interpolated zero rates plus spread.
 - Elasticity: least squares on ln(quantity) against ln(price), with standard error and R².
 
-Plain Java 21; JUnit is the only declared dependency, for tests.
+Plain Java 21; JUnit for tests.
 
 ## 5. Invariants, Concurrency and Edge Conditions
 Tested properties:
@@ -49,9 +49,9 @@ Random synthetic bonds (seed 1), 1-30 years, 1/2/4/12 payments a year. Median of
 
 Cloud sandbox (Linux, 2 logical cores, Java 21.0.13.1), 200,000 bonds: 70,794 prices/s on 1 thread, 113,899 on 2; single price p50 5.4 µs, p99 101.0 µs, p99.9 139.2 µs.
 
-Laptop (i5-13420H, 16 GB, Windows 11, Java 21.0.12): [RERUN RESULTS]
+Laptop (i5-13420H, 16 GB, Windows 11, Java 21.0.12), 200,000 bonds: 12 threads 580,179/s (range 551,326-598,732); p50 4.2 µs, p99 60.0 µs, p99.9 89.2 µs. One thread (69,941/s, range 42,196-120,700) was too unstable to support speed-up ratios.
 
-Optimisation, same sandbox, 100,000 bonds: replacing a `pow` per payment raised 1-thread throughput from 45,379/s to 64,950-79,366/s over two runs. These runs predate the longer warm-up, so treat the gain as approximate.
+Optimisation (sandbox, 100,000 bonds): removing the per-payment `pow` raised 1-thread throughput from 45,379/s to 64,950-79,366/s (two runs, short warm-up; approximate).
 
 ## 7. Trade-offs and Scalability Limits
 - Schedules are rebuilt per request: simple and stateless, but repeated work. Caching would trade memory for speed.
@@ -67,4 +67,4 @@ Tool: Claude (Anthropic), configured model `claude-sonnet-5-5`, used to generate
 
 Flaw 1: 30/360 accrued interest divided by the days counted in the period. For 31 Aug 2027 to 29 Feb 2028 that is 179, giving 2.011173 instead of 100 × 8% × 90/360 = 2.000000, although all tests then passed. Diagnosis: 30/360 accrues over a 360-day year. Fix: each convention now returns its accrued share; a regression test covers it.
 
-Flaw 2: the benchmark timed one thread first with little warm-up and reported 2.55x speed-up on two threads. Suspected cause: incomplete JIT compilation during the baseline. Change: 10-second global warm-up.
+Flaw 2: the benchmark timed one thread first with little warm-up and reported 2.55x speed-up on two threads. Suspected cause: incomplete JIT compilation during the baseline. Change: 10-second global warm-up. The laptop still showed 5.71x on 4 threads; cause unconfirmed.
