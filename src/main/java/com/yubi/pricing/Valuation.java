@@ -1,0 +1,68 @@
+package com.yubi.pricing;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/** A bond prepared for one settlement date: the schedule is built once, then reused for any yield. */
+final class Valuation {
+    private final double[] periods;
+    private final double[] amounts;
+    private final int frequency;
+    final double accrued;
+
+    private Valuation(double[] periods, double[] amounts, int frequency, double accrued) {
+        this.periods = periods;
+        this.amounts = amounts;
+        this.frequency = frequency;
+        this.accrued = accrued;
+    }
+
+    static Valuation of(Bond bond, LocalDate settlement, DayCount dayCount) {
+        if (settlement.isBefore(bond.issueDate()) || !settlement.isBefore(bond.maturityDate())) {
+            throw new IllegalArgumentException("settlement must be from issue up to before maturity");
+        }
+        List<CashFlow> remaining = Schedule.of(bond).stream()
+                .filter(f -> f.paymentDate().isAfter(settlement))
+                .toList();
+        CashFlow current = remaining.get(0);
+        int f = bond.paymentsPerYear();
+        double elapsed = dayCount.elapsedShare(current.periodStart(), settlement, current.paymentDate(), f);
+        double accrued = current.coupon().doubleValue()
+                * dayCount.accruedShare(current.periodStart(), settlement, current.paymentDate(), f);
+
+        double[] periods = new double[remaining.size()];
+        double[] amounts = new double[remaining.size()];
+        for (int i = 0; i < periods.length; i++) {
+            periods[i] = (1 - elapsed) + i;
+            amounts[i] = remaining.get(i).total().doubleValue();
+        }
+        return new Valuation(periods, amounts, f, accrued);
+    }
+
+    double dirty(double annualYield) {
+        double base = 1.0 + annualYield / frequency;
+        double sum = 0;
+        for (int i = 0; i < periods.length; i++) {
+            sum += amounts[i] / StrictMath.pow(base, periods[i]);
+        }
+        return sum;
+    }
+
+    /** Rate of change of the dirty price as the yield changes. */
+    double slope(double annualYield) {
+        double base = 1.0 + annualYield / frequency;
+        double sum = 0;
+        for (int i = 0; i < periods.length; i++) {
+            sum -= amounts[i] * periods[i] / frequency / StrictMath.pow(base, periods[i] + 1);
+        }
+        return sum;
+    }
+
+    boolean dependsOnYield() {
+        return periods[periods.length - 1] > 0;
+    }
+
+    double lowestYield() {
+        return -0.99 * frequency;
+    }
+}
