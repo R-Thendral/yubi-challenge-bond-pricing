@@ -3,7 +3,7 @@ Submission Header: Problem 1 - High-Precision Bond Pricing Engine
 Candidate Name: Thendral R
 Institution & Roll Identifier: College of Engineering, Guindy, Anna University | 2023103614
 GitHub Repository Link: https://github.com/R-Thendral/yubi-challenge-bond-pricing
-Target Commit Hash: [COMMIT SHA]
+Target Commit Hash: 8ee3fd409b97cc6c3dfdcef9692e1f55769b6504
 
 # 1. Problem Definition
 Value a bond from its term sheet, settlement date and market rates, correctly, reproducibly and quickly. Difficulties: calendar conventions, solving yield from price, bad input, and speed without changing results. The brief supplies no demand data.
